@@ -1,0 +1,37 @@
+{
+  "name": "{{PROJECT_ID}}",
+  "version": "0.1.0",
+  "description": "{{PROJECT_NAME}} - {{DESCRIPTION}}",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --mac",
+    "build:win": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.luhui.{{PROJECT_ID}}",
+    "productName": "{{PROJECT_NAME}}",
+    "directories": { "output": "release" },
+    "files": ["electron/**/*", "locales/**/*"],
+    "extraResources": [{ "from": "dist/engine", "to": "engine", "filter": ["**/*"] }],
+    "mac": {
+      "category": "public.app-category.utilities",
+      "target": "dmg",
+      "artifactName": "{{PROJECT_ID}}-${version}-mac.${ext}",
+      "identity": null
+    },
+    "win": {
+      "target": "nsis",
+      "artifactName": "{{PROJECT_ID}}-${version}-win.${ext}"
+    },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
+    "asar": true
+  },
+  "dependencies": {
+    "electron-store": "^8.2.0"
+  },
+  "devDependencies": {
+    "electron": "^41.1.1",
+    "electron-builder": "^26.8.1"
+  }
+}

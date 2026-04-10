@@ -1,0 +1,75 @@
+name: Build & Package
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-engine:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: engine-win
+            ext: .exe
+          - os: macos-latest
+            artifact: engine-mac
+            ext: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          pip install -r requirements-ci.txt
+          pip install pyinstaller cython
+      - name: Compile license module
+        run: python build_license.py
+      - name: Build engine
+        run: pyinstaller engine.spec --noconfirm
+      - name: Upload engine
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/engine/
+          retention-days: 1
+
+  package:
+    needs: build-engine
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            engine-artifact: engine-win
+            build-cmd: npx electron-builder --win
+          - os: macos-latest
+            engine-artifact: engine-mac
+            build-cmd: npx electron-builder --mac
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.engine-artifact }}
+          path: dist/engine
+      - if: runner.os == 'macOS'
+        run: chmod +x dist/engine/*
+      - name: Build
+        run: ${{ matrix.build-cmd }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: {{PROJECT_ID}}-${{ runner.os }}
+          path: |
+            release/*.dmg
+            release/*.exe
+          retention-days: 3
